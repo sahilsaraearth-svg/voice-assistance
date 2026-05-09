@@ -20,7 +20,8 @@ import { promisify } from "node:util";
 const execAsync = promisify(exec);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const isDev = process.env.NODE_ENV !== "production";
+// app.isPackaged is always true in a packaged exe — more reliable than NODE_ENV
+const isDev = !app.isPackaged;
 const WEB_DEV_URL = process.env.WEBSITE_URL ?? "http://localhost:4200";
 // In production, web-dist is copied to resources/ via extraResources in electron-builder.
 // __dirname inside the asar points to dist-electron/, so ../web-dist is wrong there.
@@ -404,7 +405,9 @@ ipcMain.handle("assistant:setListening", (_, state: boolean) => {
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
-    // Don't quit — stay in system tray
+    // If tray is active, stay alive (user can reopen from tray)
+    // If no tray (icon missing), quit normally
+    if (!tray) app.quit();
   }
 });
 
