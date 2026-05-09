@@ -1,0 +1,87 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build web
+        run: bun run build
+        working-directory: packages/web
+
+      - name: Copy web dist into desktop
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path packages/desktop/web-dist
+          Copy-Item -Recurse -Force packages/web/dist/* packages/desktop/web-dist/
+
+      - name: Build Electron + package Windows installer
+        run: bun run dist
+        working-directory: packages/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows installer to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            packages/desktop/release/**/*.exe
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build web
+        run: bun run build
+        working-directory: packages/web
+
+      - name: Copy web dist into desktop
+        run: |
+          mkdir -p packages/desktop/web-dist
+          cp -r packages/web/dist/* packages/desktop/web-dist/
+
+      - name: Install linux deps for electron-builder
+        run: sudo apt-get install -y rpm
+
+      - name: Build Electron + package Linux AppImage
+        run: bun run dist
+        working-directory: packages/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Linux AppImage to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            packages/desktop/release/**/*.AppImage
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

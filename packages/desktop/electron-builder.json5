@@ -9,32 +9,19 @@
     "output": "release/${version}"
   },
   "files": [
-    "dist",
     "dist-electron",
-    "web-dist"
+    "web-dist",
+    { "from": "dist", "to": "dist" }
   ],
-  "mac": {
-    "target": ["dmg"],
-    "icon": "public/icon.icns",
-    "artifactName": "Nova-Voice-Assistant-Mac-${version}.${ext}",
-    "category": "public.app-category.productivity",
-    "permissions": {
-      "microphone": "Nova needs microphone access for voice commands."
-    }
-  },
+  "extraResources": [
+    { "from": "web-dist", "to": "web-dist" }
+  ],
   "win": {
     "target": [
-      {
-        "target": "nsis",
-        "arch": ["x64"]
-      },
-      {
-        "target": "portable",
-        "arch": ["x64"]
-      }
+      { "target": "nsis", "arch": ["x64"] },
+      { "target": "portable", "arch": ["x64"] }
     ],
-    "icon": "public/icon.ico",
-    "artifactName": "Nova-Voice-Assistant-Windows-${version}-Setup.${ext}",
+    "artifactName": "Nova-Voice-Assistant-${version}-Setup.${ext}",
     "requestedExecutionLevel": "asInvoker"
   },
   "nsis": {
@@ -44,15 +31,17 @@
     "deleteAppDataOnUninstall": false,
     "shortcutName": "Nova Voice Assistant",
     "createDesktopShortcut": true,
-    "createStartMenuShortcut": true,
-    "installerIcon": "public/icon.ico",
-    "uninstallerIcon": "public/icon.ico"
+    "createStartMenuShortcut": true
   },
   "linux": {
     "target": ["AppImage"],
-    "icon": "public/icon.png",
-    "artifactName": "Nova-Voice-Assistant-Linux-${version}.${ext}",
+    "artifactName": "Nova-Voice-Assistant-${version}-Linux.${ext}",
     "category": "Utility"
+  },
+  "mac": {
+    "target": ["dmg"],
+    "artifactName": "Nova-Voice-Assistant-${version}-Mac.${ext}",
+    "category": "public.app-category.productivity"
   },
   "publish": {
     "provider": "github",
