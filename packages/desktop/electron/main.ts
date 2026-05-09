@@ -22,7 +22,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const isDev = process.env.NODE_ENV !== "production";
 const WEB_DEV_URL = process.env.WEBSITE_URL ?? "http://localhost:4200";
-const WEB_DIST = path.join(__dirname, "../web-dist");
+// In production, web-dist is copied to resources/ via extraResources in electron-builder.
+// __dirname inside the asar points to dist-electron/, so ../web-dist is wrong there.
+const WEB_DIST = isDev
+  ? path.join(__dirname, "../web-dist")
+  : path.join(process.resourcesPath, "web-dist");
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -45,12 +49,18 @@ function createWindow() {
     resizable: true,
     minWidth: 420,
     minHeight: 500,
+    show: false, // revealed in ready-to-show to prevent blank flash
     backgroundColor: "#00000000",
     webPreferences: {
       preload: path.join(__dirname, "preload.mjs"),
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  win.once("ready-to-show", () => {
+    win?.show();
+    win?.focus();
   });
 
   // Allow microphone access
